@@ -36,6 +36,11 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
           echo "NDK: $ANDROID_NDK_HOME"
           go version
+          GM=$(grep -oE 'sagernet/gomobile v[0-9.]+' go.mod | head -1 | awk '{print $2}')
+          echo "gomobile: $GM"
+          go install -v github.com/sagernet/gomobile/cmd/gomobile@${GM:-v0.1.12}
+          go install -v github.com/sagernet/gomobile/cmd/gobind@${GM:-v0.1.12}
+          gomobile init || true
           go run ./cmd/internal/build_libbox -target android
           ls -la libbox.aar
 
