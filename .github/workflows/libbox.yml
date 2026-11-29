@@ -1,0 +1,66 @@
+name: Build libbox (ядро sing-box)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SINGBOX_VERSION: v1.14.4
+
+jobs:
+  libbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: SagerNet/sing-box
+          ref: ${{ env.SINGBOX_VERSION }}
+          path: sing-box
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sing-box/go.mod
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Build libbox.aar
+        working-directory: sing-box
+        run: |
+          export PATH="$PATH:$(go env GOPATH)/bin"
+          export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          echo "NDK: $ANDROID_NDK_HOME"
+          go version
+          go run ./cmd/internal/build_libbox -target android
+          ls -la libbox.aar
+
+      - name: Dump libbox Java API
+        run: |
+          mkdir -p dump && cd dump
+          unzip -q ../sing-box/libbox.aar
+          unzip -q classes.jar -d cls
+          ls cls/io/nekohasekai/libbox | head -300
+          javap -public -cp cls $(cd cls && find io/nekohasekai/libbox -name '*.class' ! -name '*$*' | sed 's/\.class$//; s#/#.#g') > ../api.txt
+          wc -l ../api.txt
+          unzip -l ../sing-box/libbox.aar | grep -E "jni|\.so" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libbox-api
+          path: api.txt
+
+      - name: Publish libbox.aar as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="libbox-${SINGBOX_VERSION}"
+          gh release delete "$TAG" --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create "$TAG" sing-box/libbox.aar \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "libbox ${SINGBOX_VERSION}" \
+            --notes "Ядро sing-box ${SINGBOX_VERSION}, собранное для Android (libbox.aar)"
