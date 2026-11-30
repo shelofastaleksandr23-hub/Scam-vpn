@@ -29,6 +29,21 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Patch build script (без naive/cronet, один вариант)
+        working-directory: sing-box
+        run: |
+          python3 - <<'EOF'
+          import re
+          p='cmd/internal/build_libbox/main.go'
+          s=open(p).read()
+          s=s.replace('"with_naive_outbound", ','')
+          i=s.index('// Build legacy variant')
+          j=s.index('}, bindTarget)', i)+len('}, bindTarget)')
+          s=s[:i]+s[j:]
+          open(p,'w').write(s)
+          EOF
+          grep -n "naive\|legacy" cmd/internal/build_libbox/main.go || true
+
       - name: Build libbox.aar
         working-directory: sing-box
         run: |
