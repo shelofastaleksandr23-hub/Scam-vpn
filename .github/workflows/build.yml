@@ -5,6 +5,12 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+env:
+  LIBBOX_TAG: libbox-v1.14.4
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,8 +26,25 @@ jobs:
         with:
           gradle-version: 8.9
 
+      - name: Download libbox.aar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/libs
+          gh release download "$LIBBOX_TAG" --repo "$GITHUB_REPOSITORY" --pattern libbox.aar --dir app/libs --clobber
+          ls -la app/libs
+
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Publish APK as release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk SCAM-VPN.apk
+          gh release delete apk-latest --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create apk-latest SCAM-VPN.apk --repo "$GITHUB_REPOSITORY" --title "SCAM VPN (latest)" --notes "Debug APK, commit $GITHUB_SHA" --target "$GITHUB_SHA"
 
       - uses: actions/upload-artifact@v4
         with:
