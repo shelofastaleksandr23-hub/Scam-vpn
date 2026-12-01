@@ -165,9 +165,11 @@ class MainActivity : Activity() {
             thread(name = "sub") {
                 val o = JSONObject().put("req", req)
                 val hwid = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID).orEmpty()
-                val agents = listOf("v2rayNG/1.9.0", "Happ/2.7.0", "sing-box/1.14.4", "clash-verge/v1.7.0")
-                var fallback = ""
-                var lastErr = ""
+                val agents = listOf(
+                    "Happ/3.9.0/Android/1", "Happ/3.9.0", "Happ/2.7.0", "Happ/1.5.1",
+                    "v2rayNG/1.10.2", "Hiddify/2.5.7", "sing-box 1.14.4", "clash-verge/v2.0.0"
+                )
+                val log = ArrayList<String>()
                 for (ua in agents) {
                     try {
                         val c = URL(url.trim()).openConnection() as HttpURLConnection
@@ -181,20 +183,16 @@ class MainActivity : Activity() {
                         c.setRequestProperty("x-device-model", Build.MODEL ?: "Android")
                         c.setRequestProperty("x-ver-os", Build.VERSION.RELEASE ?: "")
                         val code = c.responseCode
-                        if (code in 200..299) {
-                            val text = c.inputStream.bufferedReader().use { it.readText() }
-                            if (looksLikeLinks(text)) { o.put("text", text); lastErr = ""; break }
-                            if (text.isNotBlank()) fallback = text
-                            lastErr = "формат не ссылки"
-                        } else {
-                            val body = runCatching { c.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty().take(120)
-                            lastErr = "HTTP $code $body"
-                        }
+                        val text = (if (code in 200..299) c.inputStream else c.errorStream)
+                            ?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        if (code in 200..299 && looksLikeLinks(text)) { o.put("text", text); break }
+                        val title = Regex("(?is)<title>(.*?)</title>").find(text)?.groupValues?.get(1)?.trim()?.take(40)
+                        log.add(ua.substringBefore('/').take(6) + ":" + code + "/" + text.length + (if (title != null) "/" + title else ""))
                     } catch (t: Throwable) {
-                        lastErr = (t.javaClass.simpleName + ": " + (t.message ?: "")).take(160)
+                        log.add(ua.substringBefore('/').take(6) + ":" + t.javaClass.simpleName)
                     }
                 }
-                if (!o.has("text")) o.put("err", lastErr.ifEmpty { "ошибка" } + (if (fallback.isNotEmpty()) " [" + fallback.length + " б: " + fallback.take(50).replace("\n", " ") + "]" else ""))
+                if (!o.has("text")) o.put("err", "нет ссылок. " + log.joinToString(" | ").take(220))
                 emit("sub", o.toString())
             }
         }
