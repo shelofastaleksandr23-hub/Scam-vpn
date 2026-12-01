@@ -187,8 +187,12 @@ class MainActivity : Activity() {
                         val text = (if (code in 200..299) c.inputStream else c.errorStream)
                             ?.bufferedReader()?.use { it.readText() }.orEmpty()
                         if (code in 200..299 && looksLikeLinks(text)) { o.put("text", text); break }
+                        if (code in 200..299) {
+                            val conv = XrayJson.toLinks(text)
+                            if (conv.isNotEmpty()) { o.put("text", conv.joinToString("\n")); break }
+                        }
                         val title = Regex("(?is)<title>(.*?)</title>").find(text)?.groupValues?.get(1)?.trim()?.take(40)
-                        log.add(ua.substringBefore('/').take(6) + ":" + code + "/" + text.length + (if (title != null) "/" + title else ""))
+                        log.add(ua.substringBefore('/').take(6) + ":" + code + "/" + text.length + "/" + (title ?: text.trim().take(40).replace("\n", " ")))
                     } catch (t: Throwable) {
                         log.add(ua.substringBefore('/').take(6) + ":" + t.javaClass.simpleName)
                     }
