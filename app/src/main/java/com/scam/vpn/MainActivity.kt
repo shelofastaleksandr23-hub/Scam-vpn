@@ -155,16 +155,35 @@ class MainActivity : Activity() {
         fun fetchSub(req: String, url: String) {
             thread(name = "sub") {
                 val o = JSONObject().put("req", req)
-                try {
-                    val c = URL(url).openConnection() as HttpURLConnection
-                    c.connectTimeout = 15000
-                    c.readTimeout = 20000
-                    c.setRequestProperty("User-Agent", "SCAMVPN/0.2 (sing-box)")
-                    val text = c.inputStream.bufferedReader().use { it.readText() }
-                    o.put("text", text)
-                } catch (t: Throwable) {
-                    o.put("err", t.message ?: t.toString())
+                val hwid = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID).orEmpty()
+                val agents = listOf("Happ/2.7.0", "v2rayNG/1.9.0", "sing-box/1.14.4", "clash-verge/v1.7.0")
+                var lastErr = ""
+                for (ua in agents) {
+                    try {
+                        val c = URL(url.trim()).openConnection() as HttpURLConnection
+                        c.connectTimeout = 15000
+                        c.readTimeout = 20000
+                        c.instanceFollowRedirects = true
+                        c.setRequestProperty("User-Agent", ua)
+                        c.setRequestProperty("Accept", "*/*")
+                        c.setRequestProperty("x-hwid", hwid)
+                        c.setRequestProperty("x-device-os", "Android")
+                        c.setRequestProperty("x-device-model", Build.MODEL ?: "Android")
+                        c.setRequestProperty("x-ver-os", Build.VERSION.RELEASE ?: "")
+                        val code = c.responseCode
+                        if (code in 200..299) {
+                            val text = c.inputStream.bufferedReader().use { it.readText() }
+                            if (text.isNotBlank()) { o.put("text", text); lastErr = ""; break }
+                            lastErr = "пустой ответ"
+                        } else {
+                            val body = runCatching { c.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty().take(120)
+                            lastErr = "HTTP $code $body"
+                        }
+                    } catch (t: Throwable) {
+                        lastErr = (t.javaClass.simpleName + ": " + (t.message ?: "")).take(160)
+                    }
                 }
+                if (!o.has("text")) o.put("err", lastErr.ifEmpty { "ошибка" })
                 emit("sub", o.toString())
             }
         }

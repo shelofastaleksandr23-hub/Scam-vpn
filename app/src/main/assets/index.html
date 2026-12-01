@@ -376,7 +376,7 @@ window.onNative=(type,d)=>{
   }else if(type==='ping'){
     pingMs[d.id]=d.ms;render()
   }else if(type==='sub'){
-    if(d.err)toast('Подписка: '+d.err);else addFromText(d.text)
+    if(d.err)toast('Подписка: '+String(d.err).slice(0,90));else addFromText(d.text)
   }
 };
 window.onBack=()=>{
