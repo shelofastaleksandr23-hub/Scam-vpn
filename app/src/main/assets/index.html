@@ -267,7 +267,7 @@ function frame(){
 addEventListener('resize',resize);resize();frame();
 
 /* ---------- утилиты ---------- */
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),4500)}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 const b64=s=>{s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
 const hid=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'h'+h};
@@ -376,7 +376,7 @@ window.onNative=(type,d)=>{
   }else if(type==='ping'){
     pingMs[d.id]=d.ms;render()
   }else if(type==='sub'){
-    if(d.err)toast('Подписка: '+String(d.err).slice(0,90));else addFromText(d.text)
+    if(d.err)toast('Подписка: '+String(d.err).slice(0,140));else addFromText(d.text)
   }
 };
 window.onBack=()=>{

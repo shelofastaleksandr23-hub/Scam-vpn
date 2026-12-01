@@ -92,6 +92,15 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun looksLikeLinks(t: String): Boolean {
+        val re = Regex("(?m)^\\s*(vless|vmess|trojan|ss|hy2|hysteria2)://")
+        if (re.containsMatchIn(t)) return true
+        return runCatching {
+            val d = String(android.util.Base64.decode(t.trim(), android.util.Base64.URL_SAFE or android.util.Base64.DEFAULT))
+            re.containsMatchIn(d)
+        }.getOrDefault(false)
+    }
+
     inner class Bridge {
 
         @JavascriptInterface
@@ -156,7 +165,8 @@ class MainActivity : Activity() {
             thread(name = "sub") {
                 val o = JSONObject().put("req", req)
                 val hwid = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.ANDROID_ID).orEmpty()
-                val agents = listOf("Happ/2.7.0", "v2rayNG/1.9.0", "sing-box/1.14.4", "clash-verge/v1.7.0")
+                val agents = listOf("v2rayNG/1.9.0", "Happ/2.7.0", "sing-box/1.14.4", "clash-verge/v1.7.0")
+                var fallback = ""
                 var lastErr = ""
                 for (ua in agents) {
                     try {
@@ -173,8 +183,9 @@ class MainActivity : Activity() {
                         val code = c.responseCode
                         if (code in 200..299) {
                             val text = c.inputStream.bufferedReader().use { it.readText() }
-                            if (text.isNotBlank()) { o.put("text", text); lastErr = ""; break }
-                            lastErr = "пустой ответ"
+                            if (looksLikeLinks(text)) { o.put("text", text); lastErr = ""; break }
+                            if (text.isNotBlank()) fallback = text
+                            lastErr = "формат не ссылки"
                         } else {
                             val body = runCatching { c.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull().orEmpty().take(120)
                             lastErr = "HTTP $code $body"
@@ -183,7 +194,7 @@ class MainActivity : Activity() {
                         lastErr = (t.javaClass.simpleName + ": " + (t.message ?: "")).take(160)
                     }
                 }
-                if (!o.has("text")) o.put("err", lastErr.ifEmpty { "ошибка" })
+                if (!o.has("text")) o.put("err", lastErr.ifEmpty { "ошибка" } + (if (fallback.isNotEmpty()) " [" + fallback.length + " б: " + fallback.take(50).replace("\n", " ") + "]" else ""))
                 emit("sub", o.toString())
             }
         }
