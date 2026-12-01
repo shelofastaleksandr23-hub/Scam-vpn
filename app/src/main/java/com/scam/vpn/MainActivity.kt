@@ -96,7 +96,8 @@ class MainActivity : Activity() {
         val re = Regex("(?m)^\\s*(vless|vmess|trojan|ss|hy2|hysteria2)://")
         if (re.containsMatchIn(t)) return true
         return runCatching {
-            val d = String(android.util.Base64.decode(t.trim(), android.util.Base64.URL_SAFE or android.util.Base64.DEFAULT))
+            val clean = t.trim().replace(Regex("\\s+"), "").replace('-', '+').replace('_', '/')
+            val d = String(android.util.Base64.decode(clean, android.util.Base64.DEFAULT))
             re.containsMatchIn(d)
         }.getOrDefault(false)
     }
