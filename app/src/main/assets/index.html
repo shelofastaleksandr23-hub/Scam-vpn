@@ -375,6 +375,8 @@ window.onNative=(type,d)=>{
     if(d.state==='error')toast('Не удалось подключиться');
   }else if(type==='ping'){
     pingMs[d.id]=d.ms;render()
+  }else if(type==='note'){
+    toast(d.text)
   }else if(type==='sub'){
     if(d.err)toast('Подписка: '+String(d.err).slice(0,420));else addFromText(d.text)
   }

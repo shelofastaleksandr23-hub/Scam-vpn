@@ -154,8 +154,11 @@ class MainActivity : Activity() {
                     Pinger.run(applicationContext, list, st) { id, ms ->
                         emit("ping", JSONObject().put("id", id).put("ms", ms).toString())
                     }
+                    if (Pinger.lastError.isNotEmpty())
+                        emit("note", JSONObject().put("text", "Пинг: " + Pinger.lastError.take(300)).toString())
                 } catch (t: Throwable) {
                     list.forEach { emit("ping", JSONObject().put("id", it.first).put("ms", -1).toString()) }
+                    emit("note", JSONObject().put("text", "Пинг: " + (t.message ?: t.toString()).take(300)).toString())
                 }
             }
         }

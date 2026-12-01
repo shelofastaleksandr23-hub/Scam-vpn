@@ -35,6 +35,8 @@ object Pinger {
 
     const val FAIL = -1
 
+    @Volatile var lastError: String = ""
+
     /** Результат отдаётся по мере готовности: [onResult] (id, мс или FAIL). */
     fun run(
         ctx: android.content.Context,
@@ -42,6 +44,7 @@ object Pinger {
         st: PingSettings,
         onResult: (String, Int) -> Unit
     ) {
+        lastError = ""
         val viaProxy = st.type == "GET" || st.type == "HEAD"
         var ports: Map<String, Int> = emptyMap()
         var startedHere = false
@@ -51,9 +54,11 @@ object Pinger {
             if (vpnOn) {
                 ports = CoreManager.activePorts
             } else {
-                val (ok, _) = CoreManager.checkAll(ctx, items.map { it.second })
-                val err = if (ok.isEmpty()) "нет поддерживаемых серверов" else CoreManager.startPing(ctx, ok)
+                val (ok, bad) = CoreManager.checkAll(ctx, items.map { it.second })
+                val err = if (ok.isEmpty()) "нет подходящих серверов: " + (bad.values.firstOrNull() ?: "?")
+                          else CoreManager.startPing(ctx, ok)
                 if (err != null) {
+                    lastError = err
                     items.forEach { onResult(it.first, FAIL) }
                     return
                 }
