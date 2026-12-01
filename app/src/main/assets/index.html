@@ -110,7 +110,7 @@ input[type=text]:focus,textarea:focus{border-color:var(--acc)}
 .btns{display:flex;gap:10px;margin-top:14px}
 .btns button{flex:1;padding:14px;border-radius:14px;font-size:16px}
 .btns .pri{box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 0 20px rgba(169,155,255,.45)}
-#toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translate(-50%,-90px);z-index:20;padding:12px 20px;font-size:14px;transition:transform .3s;white-space:nowrap}
+#toast{position:fixed;left:50%;top:calc(18px + env(safe-area-inset-top));transform:translate(-50%,-90px);z-index:20;padding:12px 20px;font-size:14px;transition:transform .3s;white-space:normal;word-break:break-all;width:max-content;max-width:90vw;text-align:left}
 #toast.on{transform:translate(-50%,0)}
 
 /* v3: кнопка подключения и "+" */
@@ -267,7 +267,7 @@ function frame(){
 addEventListener('resize',resize);resize();frame();
 
 /* ---------- утилиты ---------- */
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),4500)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.min(20000,Math.max(2500,m.length*70)))}
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 const b64=s=>{s=s.trim().replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))};
 const hid=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'h'+h};
@@ -376,7 +376,7 @@ window.onNative=(type,d)=>{
   }else if(type==='ping'){
     pingMs[d.id]=d.ms;render()
   }else if(type==='sub'){
-    if(d.err)toast('Подписка: '+String(d.err).slice(0,140));else addFromText(d.text)
+    if(d.err)toast('Подписка: '+String(d.err).slice(0,420));else addFromText(d.text)
   }
 };
 window.onBack=()=>{

@@ -192,12 +192,12 @@ class MainActivity : Activity() {
                             if (conv.isNotEmpty()) { o.put("text", conv.joinToString("\n")); break }
                         }
                         val title = Regex("(?is)<title>(.*?)</title>").find(text)?.groupValues?.get(1)?.trim()?.take(40)
-                        log.add(ua.substringBefore('/').take(6) + ":" + code + "/" + text.length + "/" + (title ?: text.trim().take(40).replace("\n", " ")))
+                        log.add(ua.substringBefore('/').take(6) + ":" + code + "/" + text.length + "/" + (title ?: text.trim().take(110).replace("\n", " ")))
                     } catch (t: Throwable) {
                         log.add(ua.substringBefore('/').take(6) + ":" + t.javaClass.simpleName)
                     }
                 }
-                if (!o.has("text")) o.put("err", "нет ссылок. " + log.joinToString(" | ").take(220))
+                if (!o.has("text")) o.put("err", "нет ссылок. " + log.distinct().joinToString(" | ").take(400))
                 emit("sub", o.toString())
             }
         }
